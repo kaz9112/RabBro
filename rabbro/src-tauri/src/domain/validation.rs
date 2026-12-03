@@ -278,7 +278,7 @@ pub fn sanitize_state(raw: ProjectState, db: &StaticDatabase) -> (ProjectState, 
     let title = {
         let t = trunc(&raw.title, 120);
         if t.is_empty() || t == "Rencana Anggaran Biaya" {
-            "RaBro".to_string()
+            "RabBro".to_string()
         } else {
             t
         }

@@ -1,1 +1,9 @@
 /* App CSS - Layout, tables, grids, responsive rules */
+
+.brand-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    user-select: none;
+  }

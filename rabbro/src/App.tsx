@@ -49,7 +49,7 @@ export default function App() {
 
     try {
       getCurrentWindow()
-        .setTitle(snapshot.state.title || 'RabBro')
+        .setTitle('RabBro')
         .catch(() => {});
     } catch (_) {}
   }, [snapshot]);

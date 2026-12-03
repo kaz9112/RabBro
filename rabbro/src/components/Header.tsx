@@ -51,13 +51,7 @@ export function Header({
           className={`dot-status ${dirty ? 'dirty' : ''}`}
           title={dirty ? 'Belum disimpan ke file' : 'Tersimpan'}
         />
-        <input
-          type="text"
-          className="brand-input"
-          value={state.title}
-          aria-label="Judul proyek"
-          onChange={(e) => onUpdateMeta({ title: e.target.value })}
-        />
+        <span className="brand-title">RabBro</span>
       </div>
 
       <nav className="top-tabs" role="tablist">
