@@ -62,7 +62,7 @@ export function UserAhsView({
     const src = ahsCatalog.find((c) => c.k === code) ?? ahsCatalog[0];
     if (!src) return;
     setSrcK(src.k);
-    const sep = src.usr !== null ? '.' : '-R';
+    const sep = src.usr ? '.' : '-R';
     let n = 1;
     while (snapshot.catalog.some((c) => c.k === `${src.k}${sep}${n}`)) n++;
     setK(`${src.k}${sep}${n}`);

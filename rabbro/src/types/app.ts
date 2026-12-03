@@ -71,41 +71,54 @@ export interface BoqLine {
     g: string;
     dv: string;
     m: boolean;
-    usr: number | null;
-    price: number;
-    price0: number;
+    usr: boolean;
+    h: number;
+    b: number;
+    h0: number;
+    b0: number;
   }
-  
-  export interface BoqRenderLine {
-    line: BoqLine;
-    rate: number;
-    amount: number;
-  }
-  
-  export interface BoqSubgroup {
-    code: string;
-    name: string;
-    full_g: string;
-    subtotal: number;
-    lines: BoqRenderLine[];
-  }
-  
-  export interface BoqDivisionGroup {
-    key: string;
-    label: string;
-    subtotal: number;
-    subgroups: BoqSubgroup[];
-    direct_lines: BoqRenderLine[];
-  }
-  
+
+  export type BoqRowView =
+  | {
+      kind: 'dv';
+      key: string;
+      label: string;
+      sum: number;
+    }
+  | {
+      kind: 'sd';
+      key: string;
+      code: string;
+      name: string;
+      label: string;
+      sum: number;
+    }
+  | {
+      kind: 'line';
+      no: number;
+      id: number;
+      k: string;
+      u: string;
+      s: string;
+      qty: number;
+      note: string;
+      custom: boolean;
+      man: boolean;
+      dv: string;
+      g: string;
+      rate: number;
+      sum: number;
+    };
+      
   export interface BoqSummary {
-    groups: BoqDivisionGroup[];
+    rows: BoqRowView[];
+    item_count: number;
     subtotal: number;
-    tax: number;
+    ppn_pct: number;
+    ppn_amount: number;
     grand_total: number;
-    line_count: number;
-  }
-  
+  }  
+
   export interface AppSnapshot {
     state: ProjectState;
     divs: Record<string, string>;

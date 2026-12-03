@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { api, fmt, rp } from '../../api/commands';
-import type { AppSnapshot, BoqRenderLine, CatalogEntry } from '../../types/app';
+import type { AppSnapshot, BoqRowView, CatalogEntry } from '../../types/app';
 
 interface Props {
   snapshot: AppSnapshot;
@@ -17,10 +17,10 @@ export function BoqView({ snapshot, onSnapshot, onToast, onUpdateMeta }: Props) 
   const [showMeta, setShowMeta] = useState(false);
 
   const { state, divs = {}, catalog = [], boq, default_filename = '' } = snapshot;
-  const groups = boq?.groups ?? [];
-  const lineCount = boq?.line_count ?? 0;
+  const rows = boq?.rows ?? [];
+  const lineCount = boq?.item_count ?? 0;
   const subtotal = boq?.subtotal ?? 0;
-  const tax = boq?.tax ?? 0;
+  const tax = boq?.ppn_amount ?? 0;
   const grandTotal = boq?.grand_total ?? 0;
 
   const filteredCatalog = useMemo(() => {
@@ -84,29 +84,46 @@ export function BoqView({ snapshot, onSnapshot, onToast, onUpdateMeta }: Props) 
     }
   };
 
-  let rowNo = 0;
+  const renderRow = (row: BoqRowView, idx: number) => {
+    if (row.kind === 'dv') {
+      return (
+        <tr key={`dv-${row.key}-${idx}`} className="row-dv">
+          <td colSpan={5}>{row.label}</td>
+          <td className="num">{rp(row.sum)}</td>
+          <td></td>
+        </tr>
+      );
+    }
+    if (row.kind === 'sd') {
+      return (
+        <tr key={`sd-${row.key}-${idx}`} className="row-sd">
+          <td colSpan={5}>{row.label}</td>
+          <td className="num">{rp(row.sum)}</td>
+          <td></td>
+        </tr>
+      );
+    }
 
-  const renderLineRow = (rl: BoqRenderLine) => {
-    const { line, rate, amount } = rl;
-    rowNo += 1;
-    const isEditablePrice = line.custom || line.man;
+    const isEditablePrice = row.custom || row.man;
+    const rawLine = state.lines.find((l) => l.id === row.id);
+    const editPrice = rawLine ? rawLine.price : row.rate;
 
     return (
-      <tr key={line.id}>
-        <td style={{ color: 'var(--mute)', fontSize: 11.5 }}>{rowNo}</td>
+      <tr key={`line-${row.id}`}>
+        <td style={{ color: 'var(--mute)', fontSize: 11.5 }}>{row.no}</td>
         <td>
-          {line.custom ? (
+          {row.custom ? (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                 <input
                   type="text"
                   className="cell-in"
                   style={{ fontWeight: 500 }}
-                  value={line.u}
+                  value={row.u}
                   placeholder="Uraian pekerjaan custom"
                   onChange={(e) =>
                     api
-                      .updateBoqLine({ id: line.id, u: e.target.value })
+                      .updateBoqLine({ id: row.id, u: e.target.value })
                       .then(onSnapshot)
                   }
                 />
@@ -116,10 +133,10 @@ export function BoqView({ snapshot, onSnapshot, onToast, onUpdateMeta }: Props) 
                 <select
                   className="cell-in sub"
                   style={{ width: 'auto', maxWidth: 220 }}
-                  value={line.dv}
+                  value={row.dv}
                   onChange={(e) =>
                     api
-                      .updateBoqLine({ id: line.id, dv: e.target.value })
+                      .updateBoqLine({ id: row.id, dv: e.target.value })
                       .then(onSnapshot)
                   }
                 >
@@ -135,13 +152,13 @@ export function BoqView({ snapshot, onSnapshot, onToast, onUpdateMeta }: Props) 
                 <input
                   type="text"
                   className="cell-in sub"
-                  list={`boq-sdl-${line.dv}`}
-                  disabled={!line.dv}
-                  value={line.g}
-                  placeholder={line.dv ? 'Subdivisi' : ''}
+                  list={`boq-sdl-${row.dv}`}
+                  disabled={!row.dv}
+                  value={row.g}
+                  placeholder={row.dv ? 'Subdivisi' : ''}
                   onChange={(e) =>
                     api
-                      .updateBoqLine({ id: line.id, g: e.target.value })
+                      .updateBoqLine({ id: row.id, g: e.target.value })
                       .then(onSnapshot)
                   }
                 />
@@ -150,20 +167,20 @@ export function BoqView({ snapshot, onSnapshot, onToast, onUpdateMeta }: Props) 
           ) : (
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span className="code-txt">{line.k}</span>
-                {line.man && <span className="tag">MANUAL</span>}
+                <span className="code-txt">{row.k}</span>
+                {row.man && <span className="tag">MANUAL</span>}
               </div>
-              <div>{line.u}</div>
+              <div>{row.u}</div>
             </div>
           )}
           <input
             type="text"
             className="cell-in sub"
-            value={line.note}
+            value={row.note}
             placeholder="Tambah catatan..."
             onChange={(e) =>
               api
-                .updateBoqLine({ id: line.id, note: e.target.value })
+                .updateBoqLine({ id: row.id, note: e.target.value })
                 .then(onSnapshot)
             }
           />
@@ -173,15 +190,15 @@ export function BoqView({ snapshot, onSnapshot, onToast, onUpdateMeta }: Props) 
             <input
               type="text"
               className="cell-in"
-              value={line.s}
+              value={row.s}
               onChange={(e) =>
                 api
-                  .updateBoqLine({ id: line.id, s: e.target.value })
+                  .updateBoqLine({ id: row.id, s: e.target.value })
                   .then(onSnapshot)
               }
             />
           ) : (
-            <span style={{ color: 'var(--mute)' }}>{line.s}</span>
+            <span style={{ color: 'var(--mute)' }}>{row.s}</span>
           )}
         </td>
         <td>
@@ -190,12 +207,12 @@ export function BoqView({ snapshot, onSnapshot, onToast, onUpdateMeta }: Props) 
             min={0}
             step="any"
             className="cell-in num"
-            value={line.qty || ''}
+            value={row.qty || ''}
             placeholder="0"
             onChange={(e) =>
               api
                 .updateBoqLine({
-                  id: line.id,
+                  id: row.id,
                   qty: parseFloat(e.target.value) || 0,
                 })
                 .then(onSnapshot)
@@ -209,36 +226,36 @@ export function BoqView({ snapshot, onSnapshot, onToast, onUpdateMeta }: Props) 
               min={0}
               step="any"
               className="cell-in num"
-              value={line.price || ''}
+              value={editPrice || ''}
               placeholder="0"
               onChange={(e) =>
                 api
                   .updateBoqLine({
-                    id: line.id,
+                    id: row.id,
                     price: parseFloat(e.target.value) || 0,
                   })
                   .then(onSnapshot)
               }
             />
           ) : (
-            rp(rate)
+            rp(row.rate)
           )}
         </td>
         <td className="num" style={{ fontWeight: 500 }}>
-          {rp(amount)}
+          {rp(row.sum)}
         </td>
         <td className="row-actions">
           <button
             className="icon-btn"
             title="Gandakan"
-            onClick={() => api.duplicateBoqLine(line.id).then(onSnapshot)}
+            onClick={() => api.duplicateBoqLine(row.id).then(onSnapshot)}
           >
             ⧉
           </button>
           <button
             className="icon-btn danger"
             title="Hapus"
-            onClick={() => api.deleteBoqLine(line.id).then(onSnapshot)}
+            onClick={() => api.deleteBoqLine(row.id).then(onSnapshot)}
           >
             ✕
           </button>
@@ -289,7 +306,9 @@ export function BoqView({ snapshot, onSnapshot, onToast, onUpdateMeta }: Props) 
             filteredCatalog.map((it) => {
               const showGroup = it.g !== lastGroup;
               lastGroup = it.g;
-              const changed = Math.abs(it.price0 - it.price) > 0.5;
+              const price = state.basis === 'b' ? it.b : it.h;
+              const price0 = state.basis === 'b' ? it.b0 : it.h0;
+              const changed = Math.abs(price0 - price) > 0.5;
               return (
                 <div key={it.k}>
                   {showGroup && <div className="cat-group">{it.g}</div>}
@@ -302,9 +321,7 @@ export function BoqView({ snapshot, onSnapshot, onToast, onUpdateMeta }: Props) 
                       <div className="cat-row-top">
                         <span>
                           {it.k}
-                          {it.usr !== null && (
-                            <span className="tag soft">BUATAN</span>
-                          )}
+                          {it.usr && <span className="tag soft">BUATAN</span>}
                         </span>
                         <span>
                           {it.m ? (
@@ -312,9 +329,9 @@ export function BoqView({ snapshot, onSnapshot, onToast, onUpdateMeta }: Props) 
                           ) : (
                             <>
                               {changed && (
-                                <span className="old-price">{rp(it.price0)}</span>
+                                <span className="old-price">{rp(price0)}</span>
                               )}
-                              Rp {rp(it.price)}/{it.s}
+                              Rp {rp(price)}/{it.s}
                             </>
                           )}
                         </span>
@@ -437,7 +454,7 @@ export function BoqView({ snapshot, onSnapshot, onToast, onUpdateMeta }: Props) 
               </tr>
             </thead>
             <tbody>
-              {lineCount === 0 || groups.length === 0 ? (
+              {lineCount === 0 || rows.length === 0 ? (
                 <tr>
                   <td colSpan={7}>
                     <div className="empty">
@@ -447,22 +464,7 @@ export function BoqView({ snapshot, onSnapshot, onToast, onUpdateMeta }: Props) 
                   </td>
                 </tr>
               ) : (
-                groups.flatMap((grp) => [
-                  <tr key={`dv-${grp.key}`} className="row-dv">
-                    <td colSpan={5}>{grp.label}</td>
-                    <td className="num">{rp(grp.subtotal)}</td>
-                    <td></td>
-                  </tr>,
-                  ...(grp.subgroups ?? []).flatMap((sub) => [
-                    <tr key={`sd-${grp.key}-${sub.full_g}`} className="row-sd">
-                      <td colSpan={5}>{sub.full_g}</td>
-                      <td className="num">{rp(sub.subtotal)}</td>
-                      <td></td>
-                    </tr>,
-                    ...(sub.lines ?? []).map(renderLineRow),
-                  ]),
-                  ...(grp.direct_lines ?? []).map(renderLineRow),
-                ])
+                rows.map(renderRow)
               )}
             </tbody>
           </table>
