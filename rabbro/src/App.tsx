@@ -200,9 +200,9 @@ export default function App() {
       </main>
 
       <footer className="app-footer">
-        <span>Ver. 0.1</span>
+        <span>Ver. 0.1.3</span>
         <span>
-          Kalimantan Industrial Park Indonesia
+          Kalimantan Industrial Park Indonesia, 
           Mangkupadi
         </span>
       </footer>
